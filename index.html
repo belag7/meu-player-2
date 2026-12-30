@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Meu Player 2 — Isabela &amp; Daniel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-dark: #140c28;
+    --bg-mid: #231545;
+    --panel: #fbf3dc;
+    --ink: #1b122b;
+    --accent: #ff4d79;
+    --accent-dark: #c92a54;
+    --gold: #ffd166;
+    --ok: #2ecc71;
+    --err: #e74c3c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at top, #2c1957 0%, #0d071a 100%);
+    color: #fff;
+    font-family: 'VT323', monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .phone-frame {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    max-width: 460px;
+    max-height: 900px;
+    background: var(--bg-dark);
+    border: 4px solid #090512;
+    box-shadow: 0 0 0 3px #4b327a, 0 24px 60px rgba(0,0,0,0.75);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  canvas#bgCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    z-index: 0;
+  }
+  .topbar {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: linear-gradient(to bottom, rgba(13,7,26,0.9), rgba(13,7,26,0));
+  }
+  .badge {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    background: rgba(20,12,40,0.88);
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    padding: 6px 8px;
+    letter-spacing: 0.5px;
+  }
+  .icon-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    background: #fbf3dc;
+    color: #1b122b;
+    border: 3px solid #1b122b;
+    box-shadow: 0 3px 0 #1b122b;
+    padding: 6px 9px;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1b122b; }
+
+  .screen {
+    position: relative;
+    z-index: 10;
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 18px 22px;
+    text-align: center;
+    overflow-y: auto;
+  }
+  .screen.active { display: flex; }
+
+  .pixel-title-kicker {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    text-shadow: 2px 2px 0 #090512;
+    margin-bottom: 10px;
+  }
+  .pixel-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 22px;
+    line-height: 1.45;
+    color: #fff;
+    text-shadow: 0 4px 0 var(--accent-dark), 4px 4px 0 #090512;
+    margin: 0 0 8px;
+    word-break: break-word;
+  }
+  .subtitle-pill {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    background: var(--gold);
+    color: #1b122b;
+    border: 3px solid #1b122b;
+    box-shadow: 0 4px 0 #1b122b;
+    padding: 7px 12px;
+    margin-bottom: 18px;
+  }
+  .couple-preview {
+    display: flex;
+    gap: 22px;
+    align-items: flex-end;
+    justify-content: center;
+    margin: 6px 0 22px;
+  }
+  .char-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .char-card canvas {
+    image-rendering: pixelated;
+    filter: drop-shadow(0 5px 0 rgba(9,5,18,0.65));
+  }
+  .char-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    background: rgba(13,7,26,0.85);
+    border: 2px solid #fff;
+    padding: 4px 7px;
+    color: #fff;
+  }
+  .btn-primary {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px;
+    background: var(--accent);
+    color: #fff;
+    border: 3px solid #1b122b;
+    box-shadow: 0 5px 0 #1b122b;
+    padding: 14px 24px;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  .btn-primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #1b122b; }
+
+  .panel {
+    width: 100%;
+    background: var(--panel);
+    color: var(--ink);
+    border: 4px solid #1b122b;
+    box-shadow: 0 6px 0 #090512;
+    padding: 16px;
+    text-align: left;
+  }
+  .panel-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    color: var(--accent-dark);
+    margin: 0 0 12px;
+    line-height: 1.5;
+  }
+
+  .game-hud {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    background: rgba(13,7,26,0.85);
+    border: 2px solid #fff;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+  canvas#stageCanvas {
+    width: 100%;
+    max-width: 380px;
+    aspect-ratio: 1 / 1;
+    background: #1a1033;
+    border: 4px solid #1b122b;
+    box-shadow: 0 6px 0 #090512;
+    image-rendering: pixelated;
+  }
+  .dpad {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(2, 48px);
+    gap: 6px;
+    justify-content: center;
+  }
+  .dpad button {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    background: var(--panel);
+    color: var(--ink);
+    border: 3px solid #1b122b;
+    box-shadow: 0 3px 0 #1b122b;
+    cursor: pointer;
+    user-select: none;
+  }
+  .dpad button:active { transform: translateY(2px); box-shadow: 0 1px 0 #1b122b; }
+
+  .option-btn {
+    width: 100%;
+    font-family: 'VT323', monospace;
+    font-size: 24px;
+    text-align: left;
+    background: #fff;
+    color: var(--ink);
+    border: 3px solid #1b122b;
+    box-shadow: 0 4px 0 #1b122b;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .option-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #1b122b; }
+  .option-btn.correct { background: var(--ok); color: #fff; }
+  .option-btn.wrong { background: var(--err); color: #fff; }
+
+  .letter-box {
+    font-family: 'VT323', monospace;
+    font-size: 25px;
+    line-height: 1.32;
+    white-space: pre-wrap;
+    min-height: 210px;
+    color: var(--ink);
+  }
+
+  .surprise-arena {
+    position: relative;
+    width: 100%;
+    height: 230px;
+    background: rgba(20,12,40,0.65);
+    border: 3px dashed var(--gold);
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  .btn-yes {
+    position: absolute;
+    left: 50%;
+    top: 38%;
+    transform: translate(-50%, -50%);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 16px;
+    background: var(--accent);
+    color: #fff;
+    border: 3px solid #1b122b;
+    box-shadow: 0 5px 0 #1b122b;
+    padding: 14px 26px;
+    cursor: pointer;
+    z-index: 2;
+  }
+  .btn-no {
+    position: absolute;
+    left: 50%;
+    top: 76%;
+    transform: translate(-50%, -50%);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    background: #ddd;
+    color: #1b122b;
+    border: 3px solid #1b122b;
+    box-shadow: 0 3px 0 #1b122b;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: left 0.12s ease, top 0.12s ease;
+    z-index: 3;
+  }
+  .celebration-msg {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--gold);
+    text-shadow: 2px 2px 0 #090512;
+    margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="phone-frame">
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="topbar">
+    <div class="badge" id="hudPhase">FASE 1/4</div>
+    <button class="icon-btn" id="musicBtn" title="Música">♪ ON</button>
+  </div>
+
+  <!-- TELA INICIAL -->
+  <section class="screen active" id="screen-home">
+    <div class="pixel-title-kicker">★ MEU PLAYER 2 ★</div>
+    <h1 class="pixel-title" id="homeNames">Isabela &amp; Daniel</h1>
+    <div class="subtitle-pill">FEITO COM AMOR</div>
+
+    <div class="couple-preview">
+      <div class="char-card">
+        <canvas id="previewChar1" width="96" height="108"></canvas>
+        <div class="char-name" id="labelChar1">Isabela</div>
+      </div>
+      <div class="char-card">
+        <canvas id="previewChar2" width="96" height="108"></canvas>
+        <div class="char-name" id="labelChar2">Daniel</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="startGameBtn">▶ JOGAR</button>
+  </section>
+
+  <!-- FASE 1: COLETAR CORAÇÕES -->
+  <section class="screen" id="screen-stage1">
+    <div class="game-hud">
+      <span id="heartCounter">♥ 0 / 5</span>
+      <span id="stage1Hint">USE SETAS OU BOTÕES</span>
+    </div>
+    <canvas id="stageCanvas" width="240" height="240"></canvas>
+    <div class="dpad">
+      <div></div>
+      <button data-dir="up">▲</button>
+      <div></div>
+      <button data-dir="left">◄</button>
+      <button data-dir="down">▼</button>
+      <button data-dir="right">►</button>
+    </div>
+  </section>
+
+  <!-- FASE 2: QUIZ (3 PERGUNTAS) -->
+  <section class="screen" id="screen-quiz">
+    <div class="panel">
+      <div class="panel-title" id="quizCounter">PERGUNTA 1 DE 3</div>
+      <p id="quizQuestion" style="font-size:26px;margin:0 0 14px;line-height:1.25;"></p>
+      <div id="quizOptions"></div>
+    </div>
+  </section>
+
+  <!-- FASE 3: CARTA -->
+  <section class="screen" id="screen-letter">
+    <div class="panel">
+      <div class="panel-title">✉ SUA CARTA</div>
+      <div class="letter-box" id="letterText"></div>
+      <div style="text-align:center;margin-top:14px;">
+        <button class="btn-primary" id="toSurpriseBtn" style="display:none;">PRÓXIMO ➜</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FASE 4: PERGUNTA SURPRESA -->
+  <section class="screen" id="screen-surprise">
+    <div class="panel" style="text-align:center;">
+      <div class="panel-title" style="text-align:center;">★ PERGUNTA SURPRESA ★</div>
+      <p id="surpriseQuestion" style="font-size:28px;margin:0 0 6px;"></p>
+      <div class="surprise-arena" id="surpriseArena">
+        <button class="btn-yes" id="yesBtn">SIM ♥</button>
+        <button class="btn-no" id="noBtn">NÃO</button>
+      </div>
+      <div class="celebration-msg" id="celebrationMsg" style="display:none;"></div>
+      <div style="margin-top:14px;display:none;" id="replayWrap">
+        <button class="btn-primary" id="replayBtn">↻ JOGAR DE NOVO</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const CONFIG = {"name1": "Isabela", "name2": "Daniel", "char1": {"skin": "#f7d2b6", "hair": "#e8c468", "cloth": "#ff5e7e", "acc": "bow", "longHair": false}, "char2": {"skin": "#f0b892", "hair": "#5c3317", "cloth": "#4f86c6", "acc": "none", "longHair": false}, "questions": [{"q": "Onde foi nosso primeiro encontro?", "c": "Restaurante", "w1": "Cinema", "w2": "Praia"}, {"q": "Qual é a minha cor favorita?", "c": "Vermelho", "w1": "Branco", "w2": "Rosa"}, {"q": "O que eu mais amo em você?", "c": "Seu beijo, abraço, cheiro e sorriso", "w1": "Quando não estamos juntos", "w2": "Quando some"}], "letter": "Meu amor,\n\nObrigado por cada risada, cada abraço, cada beijo e por transformar meus dias. Você foi o melhor presente que 2026 trouxe pra mim!!\n\nQuero você pra sempre comigo.\n\nTe amo muito! ❤️", "surprise": "Promete que me ama?", "afterYes": "EBA! SABIA QUE VOCÊ IA DIZER SIM! TE AMO ❤️"};
+
+const state = {
+  phase: 0,
+  hearts: 0,
+  totalHearts: 5,
+  qIndex: 0,
+  player: { x: 30, y: 190, size: 22, speed: 4.2 },
+  heartItems: [],
+  particles: [],
+  musicOn: true,
+  audioCtx: null,
+  musicTimer: null,
+  noteStep: 0
+};
+
+// --- MÚSICA CHIPTUNE AUTOMÁTICA AO ABRIR ---
+const melody = [
+  523.25, 659.25, 783.99, 659.25,
+  587.33, 783.99, 880.00, 783.99,
+  523.25, 659.25, 783.99, 1046.50,
+  987.77, 880.00, 783.99, 659.25
+];
+
+function playTone(freq, duration = 0.22, type = 'triangle', vol = 0.045) {
+  if (!state.musicOn || !state.audioCtx) return;
+  const now = state.audioCtx.currentTime;
+  const osc = state.audioCtx.createOscillator();
+  const gain = state.audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+  osc.connect(gain);
+  gain.connect(state.audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + duration);
+}
+
+function startMusicLoop() {
+  if (state.musicTimer) clearInterval(state.musicTimer);
+  state.musicTimer = setInterval(() => {
+    if (!state.musicOn) return;
+    if (!state.audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) state.audioCtx = new AC();
+    }
+    if (state.audioCtx && state.audioCtx.state === 'suspended') {
+      state.audioCtx.resume().catch(() => {});
+    }
+    const freq = melody[state.noteStep % melody.length];
+    playTone(freq, 0.24, 'square', 0.022);
+    state.noteStep++;
+  }, 300);
+}
+
+function unlockAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!state.audioCtx && AC) state.audioCtx = new AC();
+  if (state.audioCtx && state.audioCtx.state === 'suspended') {
+    state.audioCtx.resume().catch(() => {});
+  }
+  if (state.musicOn && !state.musicTimer) startMusicLoop();
+}
+
+document.addEventListener('pointerdown', unlockAudio, { once: false });
+document.addEventListener('keydown', unlockAudio, { once: false });
+
+document.getElementById('musicBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  state.musicOn = !state.musicOn;
+  document.getElementById('musicBtn').textContent = state.musicOn ? '♪ ON' : '♪ OFF';
+  if (state.musicOn) {
+    unlockAudio();
+    playTone(783.99, 0.14, 'square', 0.04);
+  }
+});
+
+// --- SPRITES PIXEL ART DETALHADOS (24x27) ---
+function shadeHex(hex, amt) {
+  const clean = hex.replace('#', '');
+  const n = parseInt(clean, 16);
+  const clamp = (v) => Math.max(0, Math.min(255, v));
+  const r = clamp(((n >> 16) & 255) + amt);
+  const g = clamp(((n >> 8) & 255) + amt);
+  const b = clamp((n & 255) + amt);
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawCharacter(ctx, charCfg, x, y, scale = 1, bob = 0, isGirl = false) {
+  const ink = '#1b122b';
+  const skinShadow = shadeHex(charCfg.skin, -26);
+  const hairLight = shadeHex(charCfg.hair, 24);
+  const hairShadow = shadeHex(charCfg.hair, -32);
+  const clothShadow = shadeHex(charCfg.cloth, -30);
+  const clothLight = shadeHex(charCfg.cloth, 22);
+
+  const p = (px, py, w, h, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(
+      Math.round(x + px * scale),
+      Math.round(y + (py + bob) * scale),
+      Math.max(1, Math.round(w * scale)),
+      Math.max(1, Math.round(h * scale))
+    );
+  };
+
+  ctx.fillStyle = 'rgba(9,5,18,0.35)';
+  ctx.fillRect(Math.round(x + 5 * scale), Math.round(y + 24 * scale), Math.round(14 * scale), Math.round(2.5 * scale));
+
+  if (isGirl) {
+    p(4, 2, 16, 12, ink);
+    p(5, 3, 14, 10, hairShadow);
+    p(4, 11, 3, 4, hairShadow);
+    p(17, 11, 3, 4, hairShadow);
+  } else {
+    p(5, 2, 14, 8, ink);
+    p(6, 3, 12, 6, hairShadow);
+  }
+
+  p(6, 5, 12, 10, ink);
+  p(7, 6, 10, 8, charCfg.skin);
+  p(7, 12, 10, 2, skinShadow);
+
+  p(6, 2, 12, 4, hairLight);
+  p(7, 2, 10, 2, hairLight);
+  p(6, 5, 3, 3, charCfg.hair);
+  p(12, 5, 3, 2, charCfg.hair);
+  p(15, 5, 3, 3, charCfg.hair);
+  if (isGirl) {
+    p(9, 6, 2, 2, charCfg.hair);
+    p(13, 6, 2, 2, charCfg.hair);
+  }
+
+  if (charCfg.acc === 'bow') {
+    p(15, 2, 4, 3, ink);
+    p(16, 3, 2, 1, '#ff7a9e');
+    p(19, 3, 3, 3, '#ff4d79');
+    p(13, 3, 2, 2, '#ff4d79');
+  }
+
+  p(8, 9, 2, 3, ink);
+  p(14, 9, 2, 3, ink);
+  p(8, 9, 1, 1, '#ffffff');
+  p(14, 9, 1, 1, '#ffffff');
+  p(7, 12, 2, 1, '#ff9ebb');
+  p(15, 12, 2, 1, '#ff9ebb');
+  p(11, 13, 2, 1, '#c87d7d');
+
+  p(10, 15, 4, 2, skinShadow);
+
+  p(6, 17, 12, 6, ink);
+  p(7, 17, 10, 5, charCfg.cloth);
+  p(9, 17, 6, 1, clothLight);
+  p(7, 21, 10, 1, clothShadow);
+
+  p(4, 17, 2, 5, ink);
+  p(18, 17, 2, 5, ink);
+  p(5, 18, 1, 3, charCfg.cloth);
+  p(18, 18, 1, 3, charCfg.cloth);
+  p(5, 21, 1, 2, charCfg.skin);
+  p(18, 21, 1, 2, charCfg.skin);
+
+  p(8, 22, 3, 3, '#2d3a66');
+  p(13, 22, 3, 3, '#2d3a66');
+  p(8, 24, 3, 1, ink);
+  p(13, 24, 3, 1, ink);
+}
+
+function renderPreviews() {
+  const c1 = document.getElementById('previewChar1').getContext('2d');
+  const c2 = document.getElementById('previewChar2').getContext('2d');
+  c1.clearRect(0, 0, 96, 108);
+  c2.clearRect(0, 0, 96, 108);
+  drawCharacter(c1, CONFIG.char1, 0, 0, 4, 0, true);
+  drawCharacter(c2, CONFIG.char2, 0, 0, 4, 0, false);
+  document.getElementById('labelChar1').textContent = CONFIG.name1;
+  document.getElementById('labelChar2').textContent = CONFIG.name2;
+  document.getElementById('homeNames').textContent = `${CONFIG.name1} & ${CONFIG.name2}`;
+}
+
+// --- FUNDO NOTURNO ANIMADO ---
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+const stars = Array.from({ length: 32 }, () => ({
+  x: Math.random() * 360,
+  y: Math.random() * 250,
+  s: Math.random() > 0.72 ? 3 : 2,
+  phase: Math.random() * 6.28
+}));
+const buildings = [
+  { x: 0, w: 48, h: 95 }, { x: 44, w: 56, h: 130 }, { x: 96, w: 50, h: 80 },
+  { x: 142, w: 62, h: 145 }, { x: 200, w: 54, h: 105 }, { x: 250, w: 64, h: 125 },
+  { x: 310, w: 56, h: 92 }
+];
+
+function drawCrescentMoon(ctx, cx, cy, r) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffd166';
+  ctx.fill();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  ctx.arc(cx + r * 0.45, cy - r * 0.18, r * 0.85, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawBackground(t) {
+  bgCanvas.width = 360;
+  bgCanvas.height = 640;
+  const g = bgCtx.createLinearGradient(0, 0, 0, 640);
+  g.addColorStop(0, '#120926');
+  g.addColorStop(0.65, '#26144d');
+  g.addColorStop(1, '#3b1d5e');
+  bgCtx.fillStyle = g;
+  bgCtx.fillRect(0, 0, 360, 640);
+
+  stars.forEach(st => {
+    const alpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.004 + st.phase));
+    bgCtx.fillStyle = `rgba(255,248,214,${alpha.toFixed(2)})`;
+    bgCtx.fillRect(st.x, st.y, st.s, st.s);
+  });
+
+  const moonOff = Math.sin(t * 0.0015) * 2;
+  drawCrescentMoon(bgCtx, 304, 72 + moonOff, 18);
+
+  buildings.forEach((b, idx) => {
+    const by = 640 - b.h;
+    bgCtx.fillStyle = '#170e2e';
+    bgCtx.fillRect(b.x, by, b.w, b.h);
+    for (let wy = by + 12; wy < 610; wy += 18) {
+      for (let wx = b.x + 8; wx < b.x + b.w - 10; wx += 14) {
+        if ((wx + wy + idx) % 5 === 0) {
+          bgCtx.fillStyle = '#ffd166';
+          bgCtx.fillRect(wx, wy, 6, 8);
+        }
+      }
+    }
+  });
+  bgCtx.fillStyle = '#2d2247';
+  bgCtx.fillRect(0, 616, 360, 24);
+}
+
+// --- NAVEGAÇÃO ENTRE TELAS ---
+function showScreen(id, phaseLabel) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('hudPhase').textContent = phaseLabel;
+}
+
+// --- FASE 1: COLETAR CORAÇÕES ---
+const stageCanvas = document.getElementById('stageCanvas');
+const stageCtx = stageCanvas.getContext('2d');
+const keys = { up: false, down: false, left: false, right: false };
+
+function spawnHearts() {
+  state.hearts = 0;
+  state.player.x = 108;
+  state.player.y = 190;
+  document.getElementById('heartCounter').textContent = `♥ 0 / ${state.totalHearts}`;
+  const spots = [
+    [35, 45], [185, 42], [115, 110], [42, 165], [182, 165]
+  ];
+  state.heartItems = spots.map(([x, y]) => ({ x, y, collected: false }));
+}
+
+function drawPixelHeart(ctx, x, y, size) {
+  ctx.fillStyle = '#ff4d79';
+  const s = size / 5;
+  ctx.fillRect(x + s, y, s, s);
+  ctx.fillRect(x + 3 * s, y, s, s);
+  ctx.fillRect(x, y + s, 5 * s, 2 * s);
+  ctx.fillRect(x + s, y + 3 * s, 3 * s, s);
+  ctx.fillRect(x + 2 * s, y + 4 * s, s, s);
+}
+
+function updateStage1(t) {
+  const moving = keys.up || keys.down || keys.left || keys.right;
+  if (keys.up) state.player.y -= state.player.speed;
+  if (keys.down) state.player.y += state.player.speed;
+  if (keys.left) state.player.x -= state.player.speed;
+  if (keys.right) state.player.x += state.player.speed;
+  state.player.x = Math.max(4, Math.min(240 - state.player.size - 4, state.player.x));
+  state.player.y = Math.max(4, Math.min(240 - state.player.size - 4, state.player.y));
+
+  state.heartItems.forEach(h => {
+    if (h.collected) return;
+    const dx = (state.player.x + 11) - (h.x + 9);
+    const dy = (state.player.y + 11) - (h.y + 9);
+    if (Math.hypot(dx, dy) < 20) {
+      h.collected = true;
+      state.hearts++;
+      document.getElementById('heartCounter').textContent = `♥ ${state.hearts} / ${state.totalHearts}`;
+      playTone(880 + state.hearts * 60, 0.12, 'square', 0.05);
+      if (state.hearts >= state.totalHearts) {
+        setTimeout(() => startQuiz(), 550);
+      }
+    }
+  });
+
+  stageCtx.fillStyle = '#1b1136';
+  stageCtx.fillRect(0, 0, 240, 240);
+  stageCtx.fillStyle = '#251847';
+  for (let gx = 0; gx < 240; gx += 24) stageCtx.fillRect(gx, 0, 1, 240);
+  for (let gy = 0; gy < 240; gy += 24) stageCtx.fillRect(0, gy, 240, 1);
+
+  state.heartItems.forEach((h, idx) => {
+    if (!h.collected) drawPixelHeart(stageCtx, h.x, h.y + Math.sin(t * 0.006 + idx) * 2, 18);
+  });
+  const bob = moving ? Math.sin(t * 0.02) * 1.4 : 0;
+  drawCharacter(stageCtx, CONFIG.char2, state.player.x - 9, state.player.y - 16, 1.5, bob, false);
+}
+
+document.querySelectorAll('.dpad button').forEach(btn => {
+  const dir = btn.dataset.dir;
+  const setD = (v) => { keys[dir] = v; };
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); setD(true); });
+  btn.addEventListener('pointerup', () => setD(false));
+  btn.addEventListener('pointerleave', () => setD(false));
+  btn.addEventListener('pointercancel', () => setD(false));
+});
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
+  if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
+  if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+  if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+});
+window.addEventListener('keyup', e => {
+  if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
+  if (e.key === 'ArrowDown' || e.key === 's') keys.down = false;
+  if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+  if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+});
+
+// --- FASE 2: QUIZ ---
+function startQuiz() {
+  state.phase = 2;
+  state.qIndex = 0;
+  showScreen('screen-quiz', 'FASE 2/4');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = CONFIG.questions[state.qIndex];
+  document.getElementById('quizCounter').textContent = `PERGUNTA ${state.qIndex + 1} DE ${CONFIG.questions.length}`;
+  document.getElementById('quizQuestion').textContent = q.q;
+  const box = document.getElementById('quizOptions');
+  box.innerHTML = '';
+  const choices = [
+    { text: q.c, ok: true },
+    { text: q.w1, ok: false },
+    { text: q.w2, ok: false }
+  ].sort(() => Math.random() - 0.5);
+
+  choices.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = ch.text;
+    btn.addEventListener('click', () => {
+      box.querySelectorAll('button').forEach(b => b.disabled = true);
+      if (ch.ok) {
+        btn.classList.add('correct');
+        playTone(1046.5, 0.2, 'square', 0.05);
+        setTimeout(() => {
+          state.qIndex++;
+          if (state.qIndex < CONFIG.questions.length) renderQuestion();
+          else startLetter();
+        }, 700);
+      } else {
+        btn.classList.add('wrong');
+        playTone(196, 0.25, 'sawtooth', 0.04);
+        setTimeout(() => renderQuestion(), 650);
+      }
+    });
+    box.appendChild(btn);
+  });
+}
+
+// --- FASE 3: CARTA ---
+function startLetter() {
+  state.phase = 3;
+  showScreen('screen-letter', 'FASE 3/4');
+  const el = document.getElementById('letterText');
+  const nextBtn = document.getElementById('toSurpriseBtn');
+  el.textContent = '';
+  nextBtn.style.display = 'none';
+  const txt = CONFIG.letter || '';
+  let i = 0;
+  const timer = setInterval(() => {
+    el.textContent += txt[i] || '';
+    i++;
+    if (i >= txt.length) {
+      clearInterval(timer);
+      nextBtn.style.display = 'inline-block';
+    }
+  }, 26);
+}
+
+document.getElementById('toSurpriseBtn').addEventListener('click', () => {
+  state.phase = 4;
+  showScreen('screen-surprise', 'FASE 4/4');
+  document.getElementById('surpriseQuestion').textContent = CONFIG.surprise;
+  document.getElementById('celebrationMsg').style.display = 'none';
+  document.getElementById('replayWrap').style.display = 'none';
+  const noBtn = document.getElementById('noBtn');
+  noBtn.style.left = '50%';
+  noBtn.style.top = '76%';
+});
+
+// --- FASE 4: BOTÃO NÃO QUE FOGE ---
+function dodgeNo() {
+  const arena = document.getElementById('surpriseArena');
+  const noBtn = document.getElementById('noBtn');
+  const maxX = Math.max(40, arena.clientWidth - noBtn.offsetWidth - 20);
+  const maxY = Math.max(40, arena.clientHeight - noBtn.offsetHeight - 20);
+  const rx = 10 + Math.random() * maxX;
+  const ry = 10 + Math.random() * maxY;
+  noBtn.style.transform = 'none';
+  noBtn.style.left = `${rx}px`;
+  noBtn.style.top = `${ry}px`;
+  playTone(330, 0.08, 'square', 0.03);
+}
+const noBtnEl = document.getElementById('noBtn');
+noBtnEl.addEventListener('pointerenter', dodgeNo);
+noBtnEl.addEventListener('pointerdown', (e) => { e.preventDefault(); dodgeNo(); });
+
+document.getElementById('yesBtn').addEventListener('click', () => {
+  const msg = document.getElementById('celebrationMsg');
+  msg.textContent = CONFIG.afterYes || 'EBA! TE AMO ♥';
+  msg.style.display = 'block';
+  document.getElementById('replayWrap').style.display = 'block';
+  for (let i = 0; i < 36; i++) {
+    state.particles.push({
+      x: Math.random() * 360,
+      y: -10 - Math.random() * 120,
+      vy: 1.5 + Math.random() * 2.5,
+      s: 6 + Math.random() * 8
+    });
+  }
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+    setTimeout(() => playTone(f, 0.22, 'square', 0.05), idx * 110);
+  });
+});
+
+document.getElementById('replayBtn').addEventListener('click', () => {
+  state.phase = 0;
+  showScreen('screen-home', 'FASE 1/4');
+});
+
+document.getElementById('startGameBtn').addEventListener('click', () => {
+  unlockAudio();
+  state.phase = 1;
+  spawnHearts();
+  showScreen('screen-stage1', 'FASE 1/4');
+});
+
+function loop(t) {
+  drawBackground(t);
+  if (state.phase === 1) updateStage1(t);
+  if (state.particles.length) {
+    state.particles.forEach(p => {
+      p.y += p.vy;
+      drawPixelHeart(bgCtx, p.x, p.y, p.s);
+    });
+    state.particles = state.particles.filter(p => p.y < 660);
+  }
+  requestAnimationFrame(loop);
+}
+
+renderPreviews();
+startMusicLoop();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
